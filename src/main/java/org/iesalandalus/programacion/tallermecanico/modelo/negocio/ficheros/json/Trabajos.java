@@ -2,6 +2,8 @@ package org.iesalandalus.programacion.tallermecanico.modelo.negocio.ficheros.jso
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.iesalandalus.programacion.tallermecanico.modelo.TallerMecanicoExcepcion;
 import org.iesalandalus.programacion.tallermecanico.modelo.dominio.*;
 import org.iesalandalus.programacion.tallermecanico.modelo.negocio.ITrabajos;
@@ -17,13 +19,20 @@ public class Trabajos implements ITrabajos {
             "datos", File.separator, "ficheros", File.separator, "json", File.separator, "trabajos.json");
 
     private static Trabajos instancia;
-    private final ObjectMapper mapper;
+    private static final ObjectMapper mapper = new ObjectMapper();
 
-    private Trabajos() {
-        mapper = new ObjectMapper();
+    static {
+        // Para que las fechas se guarden y lean bien en el fichero JSON
+        mapper.registerModule(new JavaTimeModule());
+        // Para que las fechas se guarden como texto y no como números
+        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+        mapper.findAndRegisterModules();
     }
 
-    // Devuelve la única instancia de la clase
+    private Trabajos() {
+    }
+
+    // Para que solo haya una instancia de la clase
     static Trabajos getInstancia() {
         if (instancia == null) {
             instancia = new Trabajos();
@@ -41,7 +50,7 @@ public class Trabajos implements ITrabajos {
         // Los datos se escriben cada vez que hay una modificación
     }
 
-    // Lee los trabajos del fichero JSON
+    // Lee todos los trabajos del fichero JSON
     private List<Trabajo> leer() {
         List<Trabajo> trabajos = new ArrayList<>();
         File fichero = new File(FICHERO_TRABAJOS);
@@ -55,7 +64,7 @@ public class Trabajos implements ITrabajos {
         return trabajos;
     }
 
-    // Escribe los trabajos en el fichero JSON
+    // Guarda todos los trabajos en el fichero JSON
     private void escribir(List<Trabajo> trabajos) {
         try {
             new File(FICHERO_TRABAJOS).getParentFile().mkdirs();
@@ -65,13 +74,13 @@ public class Trabajos implements ITrabajos {
         }
     }
 
-    // Devuelve la lista de trabajos del fichero JSON
+    // Devuelve todos los trabajos del fichero JSON
     @Override
     public List<Trabajo> get() {
         return leer();
     }
 
-    // Devuelve la lista de trabajos de un cliente del fichero JSON
+    // Devuelve los trabajos de un cliente
     @Override
     public List<Trabajo> get(Cliente cliente) {
         List<Trabajo> trabajosCliente = new ArrayList<>();
@@ -83,7 +92,7 @@ public class Trabajos implements ITrabajos {
         return trabajosCliente;
     }
 
-    // Devuelve la lista de trabajos de un vehículo del fichero JSON
+    // Devuelve los trabajos de un vehículo
     @Override
     public List<Trabajo> get(Vehiculo vehiculo) {
         List<Trabajo> trabajosVehiculo = new ArrayList<>();
@@ -95,7 +104,7 @@ public class Trabajos implements ITrabajos {
         return trabajosVehiculo;
     }
 
-    // Devuelve las estadísticas mensuales de los trabajos
+    // Devuelve las estadísticas de los trabajos de un mes
     @Override
     public Map<TipoTrabajo, Integer> getEstadisticasMensuales(LocalDate mes) {
         Objects.requireNonNull(mes, "El mes no puede ser nulo.");
@@ -110,7 +119,7 @@ public class Trabajos implements ITrabajos {
         return estadisticas;
     }
 
-    // Inicializa las estadísticas mensuales a cero
+    // Pone las estadísticas a cero
     private Map<TipoTrabajo, Integer> inicializarEstadisticas() {
         Map<TipoTrabajo, Integer> estadisticas = new EnumMap<>(TipoTrabajo.class);
         for (TipoTrabajo tipoTrabajo : TipoTrabajo.values()) {
@@ -119,7 +128,7 @@ public class Trabajos implements ITrabajos {
         return estadisticas;
     }
 
-    // Añade un nuevo trabajo al fichero JSON
+    // Añade un trabajo nuevo al fichero JSON
     @Override
     public void insertar(Trabajo trabajo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo, "No se puede insertar un trabajo nulo.");
@@ -129,7 +138,7 @@ public class Trabajos implements ITrabajos {
         escribir(trabajos);
     }
 
-    // Comprueba que no hay otro trabajo en curso para el cliente o vehículo
+    // Comprueba que el cliente y el vehículo no tengan otro trabajo
     private void comprobarTrabajo(List<Trabajo> trabajos, Cliente cliente, Vehiculo vehiculo, LocalDate fechaInicio) throws TallerMecanicoExcepcion {
         for (Trabajo trabajo : trabajos) {
             if (!trabajo.estaCerrado()) {
@@ -148,7 +157,7 @@ public class Trabajos implements ITrabajos {
         }
     }
 
-    // Añade horas a un trabajo abierto en el fichero JSON
+    // Añade horas a un trabajo que esté abierto
     @Override
     public Trabajo anadirHoras(Trabajo trabajo, int horas) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo, "No puedo añadir horas a un trabajo nulo.");
@@ -159,7 +168,7 @@ public class Trabajos implements ITrabajos {
         return trabajoEncontrado;
     }
 
-    // Devuelve el trabajo abierto para un vehículo
+    // Busca un trabajo que esté abierto para un vehículo
     private Trabajo getTrabajoAbierto(List<Trabajo> trabajos, Vehiculo vehiculo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(vehiculo, "No puedo operar sobre un vehículo nulo.");
         Trabajo trabajoEncontrado = null;
@@ -176,7 +185,7 @@ public class Trabajos implements ITrabajos {
         return trabajoEncontrado;
     }
 
-    // Añade el precio del material a un trabajo mecánico abierto
+    // Añade el precio del material a un trabajo mecánico
     @Override
     public Trabajo anadirPrecioMaterial(Trabajo trabajo, float precioMaterial) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo, "No puedo añadir precio del material a un trabajo nulo.");
@@ -191,7 +200,7 @@ public class Trabajos implements ITrabajos {
         return trabajoEncontrado;
     }
 
-    // Cierra un trabajo abierto en el fichero JSON
+    // Cierra un trabajo que esté abierto
     @Override
     public Trabajo cerrar(Trabajo trabajo, LocalDate fechaFin) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo, "No puedo cerrar un trabajo nulo.");

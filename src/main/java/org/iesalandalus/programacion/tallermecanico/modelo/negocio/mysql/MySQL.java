@@ -6,10 +6,10 @@ import java.sql.SQLException;
 
 public class MySQL {
 
-    private static final String HOST = "54.82.39.64:3306";
+    private static final String HOST = "54.82.39.64";
     private static final String ESQUEMA = "tallerMecanico";
-    private static final String USUARIO = "root";
-    private static final String CONTRASENA = "root";
+    private static final String USUARIO = "usuario";
+    private static final String CONTRASENA = "contraseña";
     private static Connection conexion;
 
     private MySQL() {

@@ -102,19 +102,19 @@ public class ModeloCascada implements Modelo {
 
     @Override
     public void borrar(Cliente cliente) throws TallerMecanicoExcepcion {
-        List<Trabajo> trabajosCliente = trabajos.get(cliente);
-        for (Trabajo trabajo : trabajosCliente) {
-            trabajos.borrar(trabajo);
+        if (!trabajos.get(cliente).isEmpty()) {
+            throw new TallerMecanicoExcepcion("No se puede borrar el cliente porque tiene trabajos.");
         }
+
         clientes.borrar(cliente);
     }
 
     @Override
     public void borrar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
-        List<Trabajo> trabajosVehiculo = trabajos.get(vehiculo);
-        for (Trabajo trabajo : trabajosVehiculo) {
-            trabajos.borrar(trabajo);
+        if (!trabajos.get(vehiculo).isEmpty()) {
+            throw new TallerMecanicoExcepcion("No se puede borrar el vehículo porque tiene trabajos.");
         }
+
         vehiculos.borrar(vehiculo);
     }
 
@@ -168,5 +168,4 @@ public class ModeloCascada implements Modelo {
     public Map<TipoTrabajo, Integer> getEstadisticasMensuales(LocalDate mes) {
         return trabajos.getEstadisticasMensuales(mes);
     }
-
 }
